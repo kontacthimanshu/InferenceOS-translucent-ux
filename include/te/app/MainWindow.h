@@ -364,7 +364,8 @@ class MainWindow
     void OnEnumBatch(LPARAM lParam);
     void OnEnumDone(LPARAM lParam);
     void OnIconReady(LPARAM lParam);
-    void CommitPending();
+    // `firstBatchItems`: how many items the first batch carried (0 for an empty folder).
+    void CommitPending(std::size_t firstBatchItems);
     void ShowNavigationError(HRESULT hr, const std::wstring& target);
     void OpenItem(const FileItem& item);
     void NavigateFromAddress(std::wstring_view text);
@@ -451,12 +452,15 @@ class MainWindow
         HistoryMode mode = HistoryMode::Push;
         Generation gen = 0;
         bool fromAddressBar = false;
+        bool fromNavPane = false; // a click (or key) in the folder tree on the left
     };
     std::optional<PendingNavigation> m_pending;
     bool m_navigatingFromAddress = false;               // set while NavigateFromAddress runs
+    bool m_navigatingFromNavPane = false;               // set while the folder tree navigates
     bool m_backgroundCancelled = false;                 // CancelBackgroundWork ran (T088)
     ULONGLONG m_swingStart = 0;                         // GetTickCount64 at its start; 0 = none
     bool m_swingHingeRight = false;                     // Back swings from the right edge
+    bool m_navPaneSwingRight = false;                   // the side of the next folder-tree swing
     std::deque<std::unique_ptr<IconReady>> m_iconQueue; // converted in the next frames (T087)
     IconCache m_iconCache;                              // one bitmap per Shell icon and size
     Toolbar m_toolbar;

@@ -670,7 +670,9 @@ void MainWindow::OnCreate()
     m_navPane.SetTreeChangedCallback([this] { RaisePaneStructureChanged(); });
     m_navPane.SetNavigateCallback([this](const ShellLocation& location) {
         SetKeyboardFocus(Focus::Places);
+        m_navigatingFromNavPane = true;
         NavigateTo(location, HistoryMode::Push);
+        m_navigatingFromNavPane = false;
     });
     m_fileView.SetTextFormats(m_text.get());
     m_fileView.AttachWindow(m_hwnd, navDpi); // hosts the inline-rename edit (T071)
@@ -1192,7 +1194,7 @@ void MainWindow::NavigateTo(const ShellLocation& location, HistoryMode mode)
     }
     // A new generation: anything still arriving for an earlier request is dropped.
     const Generation gen = m_guard.Advance();
-    m_pending = PendingNavigation{location, mode, gen, m_navigatingFromAddress};
+    m_pending = PendingNavigation{location, mode, gen, m_navigatingFromAddress, m_navigatingFromNavPane};
     m_enumerator.Start(m_hwnd, gen, location);
     // The icons of the folder on screen keep loading until the new one is committed (or
     // stays on screen after a failure, FR-020); CommitPending cancels them.
@@ -1232,7 +1234,7 @@ void MainWindow::RefreshFolder()
 
 // The first batch (or an empty, successful result) makes the pending folder the one on
 // screen: the view restarts and the history is committed only now (DM NavigationHistory).
-void MainWindow::CommitPending()
+void MainWindow::CommitPending(std::size_t firstBatchItems)
 {
     PendingNavigation pending = std::move(*m_pending);
     m_pending.reset();
@@ -1258,10 +1260,18 @@ void MainWindow::CommitPending()
         break;
     }
     // The new listing swings in, from the side it was reached from; not for the first
-    // folder or a refresh.
+    // folder or a refresh. Folders opened from the folder tree alternate the left and
+    // right hinge, as long as they hold more than one item (kBatchSize > 1, so the first
+    // batch tells); a folder with 0 or 1 items swings from the left and leaves the turn.
     if (m_current.IsValid() && pending.mode != HistoryMode::Refresh)
     {
-        StartSwing(pending.mode == HistoryMode::Back);
+        bool hingeRight = pending.mode == HistoryMode::Back;
+        if (pending.fromNavPane && firstBatchItems > 1)
+        {
+            hingeRight = m_navPaneSwingRight;
+            m_navPaneSwingRight = !m_navPaneSwingRight;
+        }
+        StartSwing(hingeRight);
     }
     m_current = std::move(pending.location);
     UpdateNavigationChrome();
@@ -1276,7 +1286,7 @@ void MainWindow::OnEnumBatch(LPARAM lParam)
     }
     if (m_pending && m_pending->gen == batch->gen)
     {
-        CommitPending();
+        CommitPending(batch->items.size());
     }
     if (batch->gen != m_fileView.CurrentGeneration())
     {
@@ -1304,7 +1314,7 @@ void MainWindow::OnEnumDone(LPARAM lParam)
     {
         if (SUCCEEDED(done->hr))
         {
-            CommitPending(); // an empty folder: no batch arrived
+            CommitPending(0); // an empty folder: no batch arrived
         }
         else
         {

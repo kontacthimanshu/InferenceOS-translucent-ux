@@ -60,7 +60,7 @@ HRESULT TextFormats::Rebuild(float textScale)
     wil::com_ptr<IDWriteTextFormat> header;
     wil::com_ptr<IDWriteTextFormat> status;
     RETURN_IF_FAILED(CreateFormat(kTitleSize * scale, DWRITE_FONT_WEIGHT_NORMAL, title.put()));
-    RETURN_IF_FAILED(CreateFormat(kBodySize * scale, DWRITE_FONT_WEIGHT_NORMAL, body.put()));
+    RETURN_IF_FAILED(CreateFormat(kBodySize * scale, DWRITE_FONT_WEIGHT_BOLD, body.put()));
     RETURN_IF_FAILED(CreateFormat(kHeaderSize * scale, DWRITE_FONT_WEIGHT_NORMAL, header.put()));
     RETURN_IF_FAILED(CreateFormat(kStatusSize * scale, DWRITE_FONT_WEIGHT_NORMAL, status.put()));
 
