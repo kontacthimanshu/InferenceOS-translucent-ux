@@ -1,7 +1,7 @@
 # win32-translucent-ux
 This project is to develop window based user experience for InferenceOS which is transparent and has different color themes.
 
-[Watch the video](https://github.com/kontacthimanshu/InferenceOS-translucent-ux/blob/main/videos/TranslucentExplorer-Documents-fast.mp4)
+[![](https://github.com/kontacthimanshu/InferenceOS-translucent-ux/blob/main/videos/TranslucentExplorer-Documents-fast.mp4)]
 
 ## Translucent Explorer
 
